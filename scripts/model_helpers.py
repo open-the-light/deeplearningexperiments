@@ -1,4 +1,6 @@
 import torch
+import numpy as np
+from sklearn.metrics import accuracy_score
 
 
 def train_epoch(model, loss_function, optimizer, train_loader, device):
@@ -62,3 +64,34 @@ def evaluate(model, test_loader, device):
     accuracy_percentage = (num_correct_predictions / total_predictions) * 100
     print((f'\tAccuracy - {accuracy_percentage:.2f}%'))
     return accuracy_percentage
+
+def evaluate_per_class_MNIST(model, test_loader, device):
+    model.eval()
+    all_targets = []
+    all_predictions = []
+
+    with torch.no_grad():
+        for inputs, targets in test_loader:
+            inputs, targets = inputs.to(device), targets.to(device)
+            outputs = model(inputs)
+            _, predicted = outputs.max(1)
+
+            all_targets.extend(targets.cpu().numpy())
+            all_predictions.extend(predicted.cpu().numpy())
+
+    class_accuracies = {}
+
+    for class_idx in range(10):
+        class_targets = [
+            t for t, p in zip(all_targets, all_predictions) if t == class_idx
+        ]
+        class_predictions = [
+            p for t, p in zip(all_targets, all_predictions) if t == class_idx
+        ]
+
+        if len(class_targets) > 0:
+            class_accuracies[class_idx] = accuracy_score(class_targets, class_predictions)
+        else:
+            class_accuracies[class_idx] = 0.0
+    
+    return class_accuracies
